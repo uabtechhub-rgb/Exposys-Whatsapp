@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Admins validation
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['id', 'email', 'fullName', 'salt', 'passwordHash', 'createdAt'])
+        && data.keys().size() == 6
+        && data.id is string && data.id.size() <= 128
+        && data.email is string && data.email.size() <= 150
+        && data.fullName is string && data.fullName.size() <= 150
+        && data.salt is string && data.salt.size() <= 128
+        && data.passwordHash is string && data.passwordHash.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Campaigns validation
+    function isValidCampaign(data) {
+      return data.keys().hasAll(['id', 'name', 'templateMessage', 'status', 'createdAt', 'totalCandidates', 'messagesSent', 'messagesDelivered', 'interestedCount'])
+        && data.keys().size() == 9
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.templateMessage is string && data.templateMessage.size() <= 3000
+        && data.status is string && (data.status == 'draft' || data.status == 'sending' || data.status == 'completed')
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.totalCandidates is int
+        && data.messagesSent is int
+        && data.messagesDelivered is int
+        && data.interestedCount is int;
+    }
+
+    // Candidates validation
+    function isValidCandidate(data) {
+      return data.keys().hasAll(['id', 'campaignId', 'name', 'phoneNumber', 'status'])
+        && data.id is string && data.id.size() <= 128
+        && data.campaignId is string && data.campaignId.size() <= 128
+        && data.name is string && data.name.size() <= 150
+        && data.phoneNumber is string && data.phoneNumber.size() <= 50
+        && data.status is string && (data.status == 'pending' || data.status == 'sent' || data.status == 'delivered' || data.status == 'opened' || data.status == 'interested')
+        && (!data.keys().contains('interestedAt') || data.interestedAt is string)
+        && (!data.keys().contains('lastActivity') || data.lastActivity is string)
+        && (!data.keys().contains('waMessageId') || data.waMessageId is string)
+        && (!data.keys().contains('customFields') || data.customFields is map);
+    }
+
+    // MessageLogs validation
+    function isValidMessageLog(data) {
+      return data.keys().hasAll(['id', 'campaignId', 'candidateId', 'candidateName', 'phoneNumber', 'content', 'status', 'sentAt'])
+        && data.id is string && data.id.size() <= 128
+        && data.campaignId is string && data.campaignId.size() <= 128
+        && data.candidateId is string && data.candidateId.size() <= 128
+        && data.candidateName is string && data.candidateName.size() <= 150
+        && data.phoneNumber is string && data.phoneNumber.size() <= 50
+        && data.content is string && data.content.size() <= 4000
+        && data.status is string
+        && data.sentAt is string && data.sentAt.size() <= 64
+        && (!data.keys().contains('deliveredAt') || data.deliveredAt is string);
+    }
+
+    // Responses validation
+    function isValidResponse(data) {
+      return data.keys().hasAll(['id', 'candidateId', 'campaignId', 'candidateName', 'phoneNumber', 'campaignName', 'receivedAt'])
+        && data.keys().size() == 7
+        && data.id is string && data.id.size() <= 128
+        && data.candidateId is string && data.candidateId.size() <= 128
+        && data.campaignId is string && data.campaignId.size() <= 128
+        && data.candidateName is string && data.candidateName.size() <= 150
+        && data.phoneNumber is string && data.phoneNumber.size() <= 50
+        && data.campaignName is string && data.campaignName.size() <= 200
+        && data.receivedAt is string && data.receivedAt.size() <= 64;
+    }
+
+    // Activities validation
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'type', 'candidateName', 'phoneNumber', 'campaignName', 'timestamp', 'description'])
+        && data.keys().size() == 7
+        && data.id is string && data.id.size() <= 128
+        && data.type is string && (data.type == 'sent' || data.type == 'delivered' || data.type == 'opened' || data.type == 'interested')
+        && data.candidateName is string && data.candidateName.size() <= 150
+        && data.phoneNumber is string && data.phoneNumber.size() <= 50
+        && data.campaignName is string && data.campaignName.size() <= 200
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.description is string && data.description.size() <= 1000;
+    }
+
+    // AppSettings validation
+    function isValidAppSettings(data) {
+      return data.keys().hasAll(['whatsappApiToken', 'whatsappPhoneNumberId', 'senderName', 'notificationPreferences', 'theme'])
+        && data.keys().size() == 5
+        && data.whatsappApiToken is string && data.whatsappApiToken.size() <= 300
+        && data.whatsappPhoneNumberId is string && data.whatsappPhoneNumberId.size() <= 100
+        && data.senderName is string && data.senderName.size() <= 150
+        && data.theme is string && (data.theme == 'light' || data.theme == 'dark')
+        && data.notificationPreferences is map
+        && data.notificationPreferences.keys().hasAll(['emailAlerts', 'browserAlerts'])
+        && data.notificationPreferences.keys().size() == 2
+        && data.notificationPreferences.emailAlerts is bool
+        && data.notificationPreferences.browserAlerts is bool;
+    }
+
+    // Collection Security Rules
+
+    match /admins/{adminId} {
+      allow read, get, list: if true;
+      allow create, update: if isValidId(adminId) && isValidAdmin(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /campaigns/{campaignId} {
+      allow read, get, list: if true;
+      allow create, update: if isValidId(campaignId) && isValidCampaign(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /candidates/{candidateId} {
+      allow read, get, list: if true;
+      allow create, update: if isValidId(candidateId) && isValidCandidate(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /messageLogs/{messageLogId} {
+      allow read, get, list: if true;
+      allow create, update: if isValidId(messageLogId) && isValidMessageLog(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /responses/{responseId} {
+      allow read, get, list: if true;
+      allow create, update: if isValidId(responseId) && isValidResponse(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /activities/{activityId} {
+      allow read, get, list: if true;
+      allow create, update: if isValidId(activityId) && isValidActivity(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /settings/{settingsId} {
+      allow read, get, list: if true;
+      allow create, update: if settingsId == 'appSettings' && isValidAppSettings(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}

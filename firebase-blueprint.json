@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrator account credentials and metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "salt": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "email", "fullName", "salt", "passwordHash"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "A campaign containing internship outreach details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "templateMessage": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "sending", "completed"] },
+        "createdAt": { "type": "string" },
+        "totalCandidates": { "type": "integer" },
+        "messagesSent": { "type": "integer" },
+        "messagesDelivered": { "type": "integer" },
+        "interestedCount": { "type": "integer" }
+      },
+      "required": ["id", "name", "templateMessage", "status", "createdAt"]
+    },
+    "Candidate": {
+      "title": "Candidate",
+      "description": "Internship outreach candidate",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "name": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "sent", "delivered", "interested"] },
+        "lastActivity": { "type": "string" },
+        "interestedAt": { "type": "string" }
+      },
+      "required": ["id", "campaignId", "name", "phoneNumber", "status"]
+    },
+    "MessageLog": {
+      "title": "MessageLog",
+      "description": "Outreach message delivery history logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "candidateId": { "type": "string" },
+        "candidateName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string" },
+        "sentAt": { "type": "string" },
+        "deliveredAt": { "type": "string" }
+      },
+      "required": ["id", "campaignId", "candidateId", "candidateName", "phoneNumber", "content", "status", "sentAt"]
+    },
+    "CandidateResponse": {
+      "title": "CandidateResponse",
+      "description": "Logged interested feedback responses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "candidateId": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "candidateName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "campaignName": { "type": "string" },
+        "receivedAt": { "type": "string" }
+      },
+      "required": ["id", "candidateId", "campaignId", "candidateName", "phoneNumber", "campaignName", "receivedAt"]
+    },
+    "RecentActivity": {
+      "title": "RecentActivity",
+      "description": "Outreach desk dynamic audit log details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "candidateName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "campaignName": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["id", "type", "timestamp", "description"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "System variables and configurations",
+      "type": "object",
+      "properties": {
+        "whatsappApiToken": { "type": "string" },
+        "whatsappPhoneNumberId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "theme": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Administrators collection"
+    },
+    "/campaigns/{campaignId}": {
+      "schema": "Campaign",
+      "description": "Internship Outreach Campaigns"
+    },
+    "/candidates/{candidateId}": {
+      "schema": "Candidate",
+      "description": "Contact candidates list for all campaigns"
+    },
+    "/messageLogs/{messageLogId}": {
+      "schema": "MessageLog",
+      "description": "Delivery logs for candidate contacts"
+    },
+    "/responses/{responseId}": {
+      "schema": "CandidateResponse",
+      "description": "Successful candidate interest feedback collection"
+    },
+    "/activities/{activityId}": {
+      "schema": "RecentActivity",
+      "description": "Recent system logs feed"
+    },
+    "/settings/appSettings": {
+      "schema": "AppSettings",
+      "description": "Global application properties"
+    }
+  }
+}

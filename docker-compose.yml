@@ -1,0 +1,33 @@
+version: "3.8"
+
+services:
+  # Main Full-stack Platform Dashboard and Server Ingress
+  outreach-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: exposys-outreach-platform
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - JWT_SECRET=exposys_enterprise_jwt_secret_key_2026
+      - REDIS_URL=redis://redis-broker:6379/0
+    depends_on:
+      - redis-broker
+
+  # High-throughput caching, Pub/Sub channel, and broker log stream
+  redis-broker:
+    image: redis:7.2-alpine
+    container_name: exposys-redis-broker
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  redis_data:
+    driver: local
